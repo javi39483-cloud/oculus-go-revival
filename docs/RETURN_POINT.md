@@ -15,6 +15,8 @@ está en el repo `oculus-go-revival`, carpeta `docs/`.
 | Hashes SHA256 de las 50 imagenes | `MANIFEST_SHA256.txt` |
 | Datos criticos: `/data/adb` (Magisk+scripts), `/data/oculus/settings`, datos de ltvL/Pacific Home/Controls, `/data/misc/wifi` | `data.tgz` (SHA256 0a9d5b1e...) |
 | SD: Environments (3 ktx), RetroArch, Roms, marcadores de panel | `sdcard.tgz` (SHA256 c181939a...) |
+| SD COMPLETA (todo `/sdcard`, verificado 3155 entradas, tar exit=0) | `sdcard-full.tgz` (SHA256 04978eec...) |
+| Datos completos de las 21 apps de terceros con datos (Kodi, Firefox, RetroArch, etc., 8555 entradas) | `appdata.tgz` (SHA256 ff76b4cc...) |
 | 24 APKs de terceros instaladas (Kodi, VLC, RetroArch, Firefox, GMS, vending, etc.) | `apps\` |
 | Inventario completo de paquetes | `PACKAGES.txt` |
 | Scripts y APKs de launchers (copia previa) | `..\restore-point\` |
@@ -53,14 +55,15 @@ equipo coinciden con las copias de PC. `environment_selected` =
    imagenes `_b` y comunes desde el backup (mismo patron `flash <part> <img>`).
 2. Esperar arranque completo (`sys.boot_completed=1`).
 3. Apps: `adb install` de cada APK de `apps\` + las de `..\restore-point\apps\`.
-4. Datos (como root en el equipo):
+4. Datos (como root en el equipo, con userdata ya montada):
    ```
-   cp /sdcard/data.tgz /data/local/tmp/   (o push por adb)
-   tar -xzf /data/local/tmp/data.tgz -C /
-   cp /sdcard/sdcard.tgz /data/local/tmp/
-   mkdir -p /data/media/0 && tar -xzf /data/local/tmp/sdcard.tgz -C /data/media/0
+   tar -xzf data.tgz -C /
+   tar -xzf appdata.tgz -C /
+   mkdir -p /data/media/0 && tar -xzf sdcard-full.tgz -C /data/media/0
    ```
-   (Ajustar rutas segun montaje; los tar guardan rutas relativas a `/` y a la SD.)
+   (Los tar guardan rutas relativas a `/` en data/appdata y a la raiz de
+   la SD en sdcard-full. Si userdata quedo cifrada por el otro sistema,
+   primero formatear userdata desde este firmware y luego extraer.)
 5. Scripts Magisk: verificar `/data/adb/service.d/90-autostart-panel.sh`
    (viene en data.tgz) y permisos 755.
 6. Reiniciar y verificar: panel con ltvL solo, daemon vivo
@@ -69,8 +72,10 @@ equipo coinciden con las copias de PC. `environment_selected` =
 
 ## Que NO se puede restaurar automaticamente
 
-- Tokens de cuentas Google / sesiones de apps: hay que volver a iniciar sesion.
-- El contenido completo de `userdata` mas alla de lo capturado (cache de apps,
-  descargas grandes fuera de las carpetas incluidas en sdcard.tgz).
+- Tokens de cuentas Google / sesiones: `accounts.db` y el keystore viven en
+  `/data/system` y `/data/misc/keystore`, fuera de esta captura; puede haber
+  que volver a iniciar sesion aunque GMS viene en appdata.tgz.
+- `/data/system` (ajustes del sistema, cuentas) y datos de apps del sistema:
+  no incluidos; se recrean con el firmware + reinstalacion de apps.
 - Si el sistema nuevo reescribe `fsc`/`persist`/`modemst`, restaurar tambien
   esas imagenes desde el backup antes de culpar al slot b.
