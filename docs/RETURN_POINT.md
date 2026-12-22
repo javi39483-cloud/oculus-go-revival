@@ -13,7 +13,7 @@ está en el repo `oculus-go-revival`, carpeta `docs/`.
 | 48 imagenes de particiones (system_b, boot_b, splash, tz, xbl, etc.) | `..\..\backup\images\backup\` |
 | `system_a.img` (stock slot a) + `fsc.img` | `firmware-extra\` (capturados 2026-12-21) |
 | Hashes SHA256 de las 50 imagenes | `MANIFEST_SHA256.txt` |
-| Datos criticos: `/data/adb` (Magisk+scripts), `/data/oculus/settings`, datos de ltvL/Pacific Home/Controls, `/data/misc/wifi` | `data.tgz` (SHA256 0a9d5b1e...) |
+| Datos criticos: `/data/adb` (Magisk+scripts, daemon v3.1 anti-Recents), `/data/oculus/settings`, datos de ltvL/Pacific Home/Controls, `/data/misc/wifi` | `data.tgz` (SHA256 53ef42a8...) |
 | SD: Environments (3 ktx), RetroArch, Roms, marcadores de panel | `sdcard.tgz` (SHA256 c181939a...) |
 | SD COMPLETA (todo `/sdcard`, verificado 3155 entradas, tar exit=0) | `sdcard-full.tgz` (SHA256 04978eec...) |
 | Datos completos de las 21 apps de terceros con datos (Kodi, Firefox, RetroArch, etc., 8555 entradas) | `appdata.tgz` (SHA256 ff76b4cc...) |

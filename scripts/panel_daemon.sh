@@ -8,6 +8,37 @@ LAST_MOVED=""
 LAST_MOVED_T=0
 WAKE_PREV=""
 LAST_RECENTER=0
+PREV_PAIRS=""
+PREV_TOP_ID=""
+PREV_TOP_PKG=""
+LAST_SHOW=0
+
+# Muestra el panel con ltvL al frente (la tarea ya existe en el contenedor):
+# la pone al frente y le pide a VrShell que muestre el panel (sin Recents).
+show_launcher_front() {
+  TID=$(am stack list 2>/dev/null | sed -n "/Stack id=$CST /,\$p" | grep 'taskId=' | grep 'com.leanbitlab.ltvL/' | head -1 | sed 's/.*taskId=\([0-9]*\):.*/\1/')
+  [ -n "$TID" ] && am stack movetask "$TID" "$CST" true >/dev/null 2>&1
+  am broadcast -a com.oculus.vrpowermanager.prox_close >/dev/null 2>&1
+  SZ=$(cat /sdcard/.pacific_panel_size 2>/dev/null); [ -z "$SZ" ] && SZ="1920x1080"
+  PW=${SZ%x*}; PH=${SZ#*x}
+  SH=$(cat /sdcard/.pacific_panel_shape 2>/dev/null)
+  case "$SH" in 1|2|3) ;; *) SH=2 ;; esac
+  /data/adb/magisk/busybox timeout 20 am broadcast -a com.oculus.vrshell.intent.action.LAUNCH --es intent_pkg com.oculus.vrshell.desktop --es intent_data com.oculus.vrshell.desktop/.PanelService --es uri vrdesktop://com.leanbitlab.ltvL/.MainActivity --es panelWidth "$PW" --es panelHeight "$PH" --es panelShape "$SH" --es inputMode TV >/dev/null 2>&1
+}
+
+# Recrea el panel desde cero (como en el arranque) y pone el launcher.
+# Solo se usa cuando el contenedor quedo sin ninguna tarea.
+recreate_panel() {
+  am force-stop com.oculus.vrshell.desktop >/dev/null 2>&1
+  sleep 3
+  am broadcast -a com.oculus.vrpowermanager.prox_close >/dev/null 2>&1
+  input keyevent 26 >/dev/null 2>&1
+  sleep 4
+  input keyevent 26 >/dev/null 2>&1
+  sleep 15
+  /data/adb/magisk/busybox timeout 150 sh /data/adb/scripts/panel_open.sh com.leanbitlab.ltvL >> "$LOG" 2>&1
+  LAST_SHOW=$(date +%s 2>/dev/null || echo 0)
+}
 
 echo "$(date) daemon inicio" >> "$LOG" 2>/dev/null
 
@@ -69,21 +100,67 @@ while true; do
     # No hay panel (VrShell clasico): reabrir con backoff
     if [ "$LAST_OPEN" = "0" ] || [ $((NOW - LAST_OPEN)) -ge 10 ]; then
       echo "$(date) panel ausente -> reabriendo" >> "$LOG" 2>/dev/null
-      sh /data/adb/scripts/panel_open.sh com.leanbitlab.ltvL >> "$LOG" 2>&1
+      am broadcast -a com.oculus.vrpowermanager.prox_close >/dev/null 2>&1
+      sleep 5
+      /data/adb/magisk/busybox timeout 150 sh /data/adb/scripts/panel_open.sh com.leanbitlab.ltvL >> "$LOG" 2>&1
       LAST_OPEN=$(date +%s 2>/dev/null || echo 0)
     fi
+    PREV_PAIRS=""
+    PREV_TOP_ID=""
+    PREV_TOP_PKG=""
     continue
   fi
 
-  # Panel presente pero vacio -> volver a poner el launcher
+  # Panel presente pero vacio -> recrear el panel como en el arranque:
+  # reiniciar el host (desktop), presencia simulada, espera y panel_open
+  # con tope de tiempo (panel_open puede colgarse si VrShell no responde).
   TASKS=$(am stack list 2>/dev/null | sed -n "/Stack id=$CST /,\$p" | grep -c 'taskId=')
-  if [ "$TASKS" = "0" ]; then
-    echo "$(date) panel vacio -> reabriendo launcher en panel" >> "$LOG" 2>/dev/null
-    am start --stack "$CST" -n com.leanbitlab.ltvL/.MainActivity >/dev/null 2>&1
-    sleep 3
-    TID=$(am stack list 2>/dev/null | grep "taskId=.*: com.leanbitlab.ltvL/" | head -1 | sed 's/.*taskId=\([0-9]*\):.*/\1/')
-    [ -n "$TID" ] && am stack movetask "$TID" "$CST" true >> "$LOG" 2>&1
+  if [ "$TASKS" = "0" ] && [ $((NOW - LAST_SHOW)) -ge 60 ]; then
+    echo "$(date) panel vacio -> recreando panel con launcher" >> "$LOG" 2>/dev/null
+    recreate_panel
+    PREV_PAIRS=""
+    PREV_TOP_ID=""
+    PREV_TOP_PKG=""
+    continue
   fi
+
+  # Si la app que estaba AL FRENTE del panel desaparece (cerrada con Atras),
+  # VrShell muestra Recents: volver a poner el launcher al frente mostrando
+  # el panel. Si muere una app de fondo, no se toca nada.
+  CUR_PAIRS=$(am stack list 2>/dev/null | sed -n "/Stack id=$CST /,\$p" | grep 'taskId=' | sed 's/.*taskId=\([0-9]*\): \([A-Za-z0-9_.]*\)\/.*/\1:\2/' | tr '\n' ' ')
+  if [ -n "$PREV_TOP_ID" ] && [ "$PREV_TOP_PKG" != "com.leanbitlab.ltvL" ]; then
+    CUR_IDS=$(echo "$CUR_PAIRS" | sed 's/:[A-Za-z0-9_.]*//g')
+    case " $CUR_IDS " in
+      *" $PREV_TOP_ID "*)
+        ;;
+      *)
+        if [ $((NOW - LAST_SHOW)) -ge 30 ]; then
+          echo "$(date) app al frente cerrada ($PREV_TOP_PKG) -> launcher al frente" >> "$LOG" 2>/dev/null
+          case "$CUR_PAIRS" in
+            *":com.leanbitlab.ltvL "*)
+              show_launcher_front
+              LAST_SHOW=$(date +%s 2>/dev/null || echo 0)
+              ;;
+            *"com.leanbitlab.ltvL"*)
+              show_launcher_front
+              LAST_SHOW=$(date +%s 2>/dev/null || echo 0)
+              ;;
+            *)
+              recreate_panel
+              ;;
+          esac
+          CUR_PAIRS=$(am stack list 2>/dev/null | sed -n "/Stack id=$CST /,\$p" | grep 'taskId=' | sed 's/.*taskId=\([0-9]*\): \([A-Za-z0-9_.]*\)\/.*/\1:\2/' | tr '\n' ' ')
+        fi
+        ;;
+    esac
+  fi
+  PREV_PAIRS=$CUR_PAIRS
+  PREV_TOP_ID=""
+  PREV_TOP_PKG=""
+  for PR in $PREV_PAIRS; do
+    PREV_TOP_ID=${PR%%:*}
+    PREV_TOP_PKG=${PR#*:}
+  done
 
   # Si el launcher quedo en la capa cruda (2D partido), devolverlo al panel
   RAW=$(dumpsys activity activities 2>/dev/null | grep 'TaskRecord{.*StackId=1 sz=' | grep -c 'A=com.leanbitlab.ltvL ')
