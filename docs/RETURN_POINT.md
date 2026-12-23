@@ -13,7 +13,7 @@ La versión pública de este documento vive en el repo `oculus-go-revival/docs/`
 | 48 imagenes de particiones (system_b, boot_b, splash, etc.) | `..\..\backup\images\backup\` |
 | `system_a.img` + `fsc.img` | `firmware-extra\` |
 | Hashes de las 50 imagenes | `MANIFEST_SHA256.txt` |
-| `data.tgz` - /data/adb (Magisk + scripts + daemon v3.1), /data/oculus/settings, datos ltvL/Pacific, /data/misc/wifi (104 entradas) | SHA256 42e94eca... |
+| `data.tgz` - /data/adb (Magisk + scripts + daemon v3.2 anti-Recents), /data/oculus/settings, datos ltvL/Pacific, /data/misc/wifi (104 entradas) | SHA256 6c0dac3a... |
 | `appdata.tgz` - datos de las 21 apps de terceros (8555 entradas) | SHA256 2af3078e... |
 | `sdcard-full.tgz` - SD COMPLETA: Environments, Roms, RetroArch, addons de Kodi (Pluto TV, RTVE, deps, idioma es_mx), marcadores (3950 entradas) | SHA256 6c364072... |
 | 24 APKs de terceros | `apps\` |

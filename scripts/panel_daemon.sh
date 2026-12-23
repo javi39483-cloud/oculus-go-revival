@@ -94,6 +94,25 @@ while true; do
     sh /data/adb/scripts/panel_open.sh com.leanbitlab.ltvL "" "$SZ" "$SH" >> "$LOG" 2>&1
   fi
 
+  # Recents / setup de Oculus al frente -> cerrarlo y devolver el launcher
+  RESUMED=$(dumpsys activity activities 2>/dev/null | grep -m1 'mResumedActivity' | sed 's/.*u0 //')
+  case "$RESUMED" in
+    *RecentsActivity*|*clearactivity*|*FallbackHome*)
+      echo "$(date) overlay al frente ($RESUMED) -> cerrando y volviendo al launcher" >> "$LOG" 2>/dev/null
+      input keyevent 4 >/dev/null 2>&1
+      sleep 2
+      CST_T=$(dumpsys activity activities 2>/dev/null | grep -o 'VirtualActivityContainer{[0-9]*' | head -1 | sed 's/[^0-9]//g')
+      if [ -n "$CST_T" ]; then
+        CST=$CST_T
+        show_launcher_front
+      fi
+      PREV_PAIRS=""
+      PREV_TOP_ID=""
+      PREV_TOP_PKG=""
+      continue
+      ;;
+  esac
+
   CST=$(dumpsys activity activities 2>/dev/null | grep -o 'VirtualActivityContainer{[0-9]*' | head -1 | sed 's/[^0-9]//g')
 
   if [ -z "$CST" ]; then

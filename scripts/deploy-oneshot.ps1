@@ -1,4 +1,4 @@
-param(
+﻿param(
     [string]$Point,
     [string]$Firmware,
     [switch]$Flash,       # fuerza reflasheo del slot _b aunque haya ADB
@@ -10,7 +10,7 @@ $Point    = if ($Point) { $Point } else { "return-point-2026-12-22" }
 $Firmware = if ($Firmware) { $Firmware } else { "backup\images\backup" }
 $Manifest = Join-Path $Point "MANIFEST_SHA256.txt"
 $TmpDir   = [IO.Path]::GetTempPath()
-$DAEMON_MD5 = "93709cbbac6c9c439bd5ee1fa5890ce7"
+$DAEMON_MD5 = "9c3de5ee6d9a5b08e1b7f2fc32892b42"
 $Expect = @{ "data.tgz" = "3278262"; "sdcard-full.tgz" = "268661653"; "appdata.tgz" = "343873265" }
 
 $script:Fail = @()
