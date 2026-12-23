@@ -13,6 +13,14 @@ PREV_TOP_ID=""
 PREV_TOP_PKG=""
 LAST_SHOW=0
 
+# Devuelve el id del stack que ES el panel: el que tiene el tamano configurado
+# (puede cambiar de numero entre boots; no confiar en un numero fijo).
+get_cst() {
+  _SZ=$(cat /sdcard/.pacific_panel_size 2>/dev/null)
+  [ -z "$_SZ" ] && _SZ="1920x1080"
+  am stack list 2>/dev/null | sed -n 's/^Stack id=\([0-9][0-9]*\) bounds=\[0,0\]\[\([0-9][0-9]*\),\([0-9][0-9]*\)\].*/\1 \2x\3/p' | awk -v s="$_SZ" '$2==s {print $1; exit}'
+}
+
 # Muestra el panel con ltvL al frente (la tarea ya existe en el contenedor):
 # la pone al frente y le pide a VrShell que muestre el panel (sin Recents).
 show_launcher_front() {
@@ -101,7 +109,7 @@ while true; do
       echo "$(date) overlay al frente ($RESUMED) -> cerrando y volviendo al launcher" >> "$LOG" 2>/dev/null
       input keyevent 4 >/dev/null 2>&1
       sleep 2
-      CST_T=$(dumpsys activity activities 2>/dev/null | grep -o 'VirtualActivityContainer{[0-9]*' | head -1 | sed 's/[^0-9]//g')
+      CST_T=$(get_cst)
       if [ -n "$CST_T" ]; then
         CST=$CST_T
         show_launcher_front
@@ -113,7 +121,7 @@ while true; do
       ;;
   esac
 
-  CST=$(dumpsys activity activities 2>/dev/null | grep -o 'VirtualActivityContainer{[0-9]*' | head -1 | sed 's/[^0-9]//g')
+  CST=$(get_cst)
 
   if [ -z "$CST" ]; then
     # No hay panel (VrShell clasico): reabrir con backoff
